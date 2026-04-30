@@ -2,31 +2,123 @@
 
 import { useState, useEffect } from 'react';
 
-const CATEGORIES = ['병원대출','신협 700일론','카드매출담보대출','대환대출','개원자금','의료장비대출','사업자대출','직접입력'];
-const LENGTHS = [
-  { id: 'short', label: '5,000자', value: 5000 },
-  { id: 'medium', label: '15,000자', value: 15000 },
-  { id: 'long', label: '25,000자', value: 25000 },
-  { id: 'ultra', label: '35,000자+', value: 35000 },
+const CATEGORIES = [
+  '카드매출담보대출',
+  '병원대출',
+  '신협 700일론',
+  '대환대출',
+  '개원자금',
+  '의료장비대출',
+  '사업자대출',
+  '팩토링',
+  '렌탈전환 운영자금',
+  '직접입력',
 ];
+
 const STYLES = [
+  { id: 'jpintech', label: '제이핀테크', desc: '대화형 공감 톤 (j_fintech107 스타일)' },
   { id: 'moa', label: '모아파트너', desc: '전문적·데이터 기반 톤' },
-  { id: 'story', label: '상생하는 금융이야기', desc: '따뜻한 공감형 톤' },
+  { id: 'story', label: '상생하는 금융이야기', desc: '따뜻한 감성 공감형 톤' },
   { id: 'custom', label: '직접 설정', desc: '톤을 직접 입력' },
 ];
+
+const LENGTHS = [
+  { id: 'short', label: '5,000자' },
+  { id: 'medium', label: '10,000자' },
+  { id: 'long', label: '15,000자 (권장)' },
+  { id: 'ultra', label: '20,000자+' },
+];
+
+const CARD_TARGETS = [
+  { id: 'smallbiz', label: '소상공인 / 자영업자', desc: '음식점·카페·미용실·편의점 등' },
+  { id: 'hospital', label: '병원 / 의원 원장', desc: '의원·치과·한의원·피부과 등' },
+  { id: 'both', label: '통합 (소상공인 + 병원)', desc: '업종별 섹션 분리 작성' },
+];
+
+const css = `
+  * { box-sizing: border-box; }
+  body { background: #f0f2f5; }
+  .wrap { max-width: 900px; margin: 0 auto; padding: 24px 16px; }
+  .header { background: #1a1a2e; color: #fff; border-radius: 12px; padding: 24px 28px; margin-bottom: 20px; }
+  .header h1 { margin: 0 0 4px; font-size: 22px; font-weight: 700; }
+  .header p { margin: 0; font-size: 13px; color: #aaa; }
+  .badge { display: inline-block; background: #e94560; color: #fff; font-size: 11px; padding: 2px 8px; border-radius: 20px; margin-left: 8px; vertical-align: middle; }
+  .card { background: #fff; border-radius: 12px; padding: 20px 24px; margin-bottom: 16px; box-shadow: 0 1px 4px rgba(0,0,0,0.07); }
+  .card-title { font-size: 13px; font-weight: 700; color: #555; margin: 0 0 14px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .style-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .style-btn { border: 1.5px solid #e0e0e0; border-radius: 8px; padding: 10px 12px; cursor: pointer; background: #fff; text-align: left; transition: all 0.15s; }
+  .style-btn:hover { border-color: #4f8ef7; }
+  .style-btn.active { border-color: #4f8ef7; background: #f0f5ff; }
+  .style-btn .name { font-size: 13px; font-weight: 700; color: #222; display: block; margin-bottom: 2px; }
+  .style-btn .desc { font-size: 11px; color: #888; display: block; }
+  .jpintech-tag { background: #e94560; color: #fff; font-size: 10px; padding: 1px 5px; border-radius: 4px; margin-left: 4px; }
+  .target-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .target-btn { border: 1.5px solid #e0e0e0; border-radius: 8px; padding: 10px 12px; cursor: pointer; background: #fff; text-align: left; transition: all 0.15s; }
+  .target-btn:hover { border-color: #f59e0b; }
+  .target-btn.active { border-color: #f59e0b; background: #fffbeb; }
+  .target-btn .name { font-size: 12px; font-weight: 700; color: #222; display: block; margin-bottom: 2px; }
+  .target-btn .desc { font-size: 10px; color: #888; display: block; }
+  .target-notice { font-size: 12px; color: #f59e0b; background: #fffbeb; border: 1px solid #fde68a; border-radius: 6px; padding: 8px 12px; margin-top: 8px; }
+  .cat-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+  .cat-btn { border: 1.5px solid #e0e0e0; border-radius: 20px; padding: 5px 14px; font-size: 12px; cursor: pointer; background: #fff; color: #444; transition: all 0.15s; }
+  .cat-btn:hover { border-color: #4f8ef7; color: #4f8ef7; }
+  .cat-btn.active { border-color: #4f8ef7; background: #4f8ef7; color: #fff; }
+  .len-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .len-btn { border: 1.5px solid #e0e0e0; border-radius: 6px; padding: 7px 4px; font-size: 12px; cursor: pointer; background: #fff; color: #444; text-align: center; transition: all 0.15s; }
+  .len-btn.active { border-color: #4f8ef7; background: #4f8ef7; color: #fff; }
+  .form-row { margin-bottom: 14px; }
+  .form-label { font-size: 12px; color: #666; margin-bottom: 6px; display: block; font-weight: 600; }
+  .form-input { width: 100%; border: 1.5px solid #e0e0e0; border-radius: 8px; padding: 10px 12px; font-size: 14px; outline: none; transition: border-color 0.15s; font-family: inherit; }
+  .form-input:focus { border-color: #4f8ef7; }
+  .checks { display: flex; gap: 16px; flex-wrap: wrap; }
+  .check-label { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #444; cursor: pointer; }
+  .check-label input { width: 15px; height: 15px; cursor: pointer; accent-color: #4f8ef7; }
+  .cta-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .gen-btn { width: 100%; padding: 14px; background: #1a1a2e; color: #fff; border: none; border-radius: 10px; font-size: 15px; font-weight: 700; cursor: pointer; transition: background 0.15s; margin-top: 4px; }
+  .gen-btn:hover:not(:disabled) { background: #16213e; }
+  .gen-btn:disabled { background: #aaa; cursor: not-allowed; }
+  .gen-btn.loading { background: #e94560; }
+  .result-area { background: #f8f9fa; border: 1.5px solid #e0e0e0; border-radius: 8px; padding: 16px; min-height: 200px; white-space: pre-wrap; font-size: 13px; line-height: 1.8; color: #333; max-height: 600px; overflow-y: auto; }
+  .result-actions { display: flex; gap: 8px; margin-bottom: 10px; }
+  .action-btn { flex: 1; padding: 9px; border: 1.5px solid #e0e0e0; border-radius: 7px; background: #fff; font-size: 12px; cursor: pointer; font-weight: 600; color: #444; transition: all 0.15s; }
+  .action-btn:hover { border-color: #4f8ef7; color: #4f8ef7; }
+  .action-btn.green { border-color: #10b981; color: #10b981; }
+  .stat-row { display: flex; gap: 12px; margin-bottom: 10px; flex-wrap: wrap; }
+  .stat { background: #f0f5ff; border-radius: 6px; padding: 6px 12px; font-size: 12px; color: #4f8ef7; font-weight: 600; }
+  .error { background: #fff0f0; border: 1px solid #ffcdd2; border-radius: 8px; padding: 12px 16px; color: #c62828; font-size: 13px; margin-bottom: 12px; }
+  .tab-row { display: flex; gap: 4px; margin-bottom: 16px; }
+  .tab { padding: 8px 18px; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 600; color: #888; background: transparent; border: none; }
+  .tab.active { background: #fff; color: #1a1a2e; box-shadow: 0 1px 4px rgba(0,0,0,0.1); }
+  .history-item { border: 1px solid #e0e0e0; border-radius: 8px; padding: 12px; margin-bottom: 8px; cursor: pointer; transition: border-color 0.15s; }
+  .history-item:hover { border-color: #4f8ef7; }
+  .history-kw { font-size: 13px; font-weight: 700; color: #222; }
+  .history-meta { font-size: 11px; color: #999; margin-top: 2px; }
+  .history-preview { font-size: 12px; color: #666; margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid rgba(255,255,255,0.3); border-top-color: #fff; border-radius: 50%; animation: spin 0.7s linear infinite; margin-right: 8px; vertical-align: middle; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (max-width: 600px) {
+    .style-grid { grid-template-columns: 1fr 1fr; }
+    .target-grid { grid-template-columns: 1fr; }
+    .len-grid { grid-template-columns: repeat(2, 1fr); }
+    .cta-row { grid-template-columns: 1fr; }
+  }
+`;
 
 export default function Home() {
   const [activeTab, setActiveTab] = useState('write');
   const [keyword, setKeyword] = useState('');
   const [title, setTitle] = useState('');
-  const [category, setCategory] = useState('병원대출');
+  const [category, setCategory] = useState('카드매출담보대출');
   const [customCategory, setCustomCategory] = useState('');
-  const [style, setStyle] = useState('moa');
+  const [cardTarget, setCardTarget] = useState('smallbiz');
+  const [style, setStyle] = useState('jpintech');
   const [customTone, setCustomTone] = useState('');
   const [length, setLength] = useState('long');
   const [includeCase, setIncludeCase] = useState(true);
   const [includeCTA, setIncludeCTA] = useState(true);
   const [includeStats, setIncludeStats] = useState(true);
+  const [ctaPhone, setCtaPhone] = useState('010-3921-2350');
+  const [ctaKakao, setCtaKakao] = useState('');
   const [generating, setGenerating] = useState(false);
   const [result, setResult] = useState('');
   const [error, setError] = useState('');
@@ -34,527 +126,189 @@ export default function Home() {
   const [usage, setUsage] = useState(null);
   const [history, setHistory] = useState([]);
 
-  // Load history from localStorage
   useEffect(() => {
-    const saved = localStorage.getItem('moa_blog_history');
-    if (saved) {
-      try { setHistory(JSON.parse(saved)); } catch {}
-    }
+    try {
+      const saved = localStorage.getItem('blog_history_v2');
+      if (saved) setHistory(JSON.parse(saved));
+    } catch {}
   }, []);
 
-  const saveToHistory = (kw, text) => {
-    const entry = {
-      id: Date.now(),
-      keyword: kw,
-      preview: text.substring(0, 100) + '...',
-      charCount: text.length,
-      date: new Date().toLocaleDateString('ko-KR'),
-      fullText: text,
-    };
-    const updated = [entry, ...history].slice(0, 20);
+  const saveHistory = (kw, text) => {
+    const entry = { id: Date.now(), keyword: kw, style, category, charCount: text.length, date: new Date().toLocaleDateString('ko-KR'), fullText: text, preview: text.substring(0, 120) };
+    const updated = [entry, ...history].slice(0, 30);
     setHistory(updated);
-    localStorage.setItem('moa_blog_history', JSON.stringify(updated));
+    try { localStorage.setItem('blog_history_v2', JSON.stringify(updated)); } catch {}
   };
 
   const handleGenerate = async () => {
+    const finalCategory = category === '직접입력' ? customCategory : category;
     if (!keyword.trim()) { setError('키워드를 입력해주세요.'); return; }
-    
-    setError('');
-    setGenerating(true);
-    setResult('');
-    setUsage(null);
-    setActiveTab('result');
-
+    if (!finalCategory.trim()) { setError('카테고리를 입력해주세요.'); return; }
+    setGenerating(true); setError(''); setResult(''); setUsage(null);
     try {
       const res = await fetch('/api/generate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          keyword: keyword.trim(),
-          title: title.trim(),
-          category: category === '직접입력' ? customCategory : category,
-          style,
-          customTone,
-          length,
-          includeCase,
-          includeCTA,
-          includeStats,
-        }),
+        body: JSON.stringify({ keyword, title, category: finalCategory, cardTarget: finalCategory === '카드매출담보대출' ? cardTarget : null, style, customTone, length, includeCase, includeCTA, includeStats, ctaPhone, ctaKakao }),
       });
-
       const data = await res.json();
-      if (data.error) throw new Error(data.error);
-
+      if (data.error) { setError(data.error); return; }
       setResult(data.text);
       setUsage(data.usage);
-      saveToHistory(keyword.trim(), data.text);
+      saveHistory(keyword, data.text);
     } catch (err) {
-      setError('오류: ' + err.message);
-      setActiveTab('write');
+      setError('네트워크 오류가 발생했습니다.');
+    } finally {
+      setGenerating(false);
     }
-
-    setGenerating(false);
   };
 
-  const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(result);
-    } catch {
-      const ta = document.createElement('textarea');
-      ta.value = result;
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand('copy');
-      document.body.removeChild(ta);
-    }
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+  const handleCopy = () => {
+    navigator.clipboard.writeText(result).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); }).catch(() => {
+      const ta = document.createElement('textarea'); ta.value = result; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+      setCopied(true); setTimeout(() => setCopied(false), 2000);
+    });
   };
 
   const handleDownload = () => {
     const blob = new Blob([result], { type: 'text/plain;charset=utf-8' });
     const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `blog_${keyword}_${new Date().toISOString().slice(0, 10)}.txt`;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
-
-  const loadFromHistory = (entry) => {
-    setResult(entry.fullText);
-    setActiveTab('result');
-  };
-
-  const getIncludes = () => {
-    const arr = [];
-    if (includeCase) arr.push('사례');
-    if (includeCTA) arr.push('CTA');
-    if (includeStats) arr.push('통계');
-    return arr.join(', ') || '없음';
+    const a = document.createElement('a'); a.href = url; a.download = `blog_${keyword}_${new Date().toISOString().slice(0,10)}.txt`; a.click(); URL.revokeObjectURL(url);
   };
 
   return (
-    <div>
-      {/* HEADER */}
-      <header style={s.header}>
-        <div style={s.headerInner}>
-          <div style={s.logoRow}>
-            <div style={s.logoIcon}>
-              <svg width="22" height="22" viewBox="0 0 20 20" fill="none">
-                <path d="M4 10l4 4 8-8" stroke="#00d4aa" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
-              </svg>
-            </div>
-            <div>
-              <h1 style={s.logoText}>MOA Blog Writer</h1>
-              <p style={s.logoSub}>AI 네이버 블로그 자동 생성기</p>
-            </div>
-          </div>
-          <div style={s.tabs}>
-            {[
-              { id: 'write', icon: '✏️', label: '글쓰기' },
-              { id: 'result', icon: '📄', label: '결과물' },
-              { id: 'history', icon: '📚', label: '히스토리' },
-            ].map(tab => (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                style={{ ...s.tab, ...(activeTab === tab.id ? s.tabActive : {}) }}
-              >
-                {tab.icon} {tab.label}
-              </button>
-            ))}
-          </div>
+    <>
+      <style>{css}</style>
+      <div className="wrap">
+        <div className="header">
+          <h1>MOA 블로그 라이터 <span className="badge">v2</span></h1>
+          <p>네이버 블로그 SEO 자동생성기 · 제이핀테크 톤 추가 · 카드매출 타겟 분리</p>
         </div>
-      </header>
-
-      <div style={s.body}>
-
-        {/* ===== WRITE TAB ===== */}
+        <div className="tab-row">
+          <button className={`tab ${activeTab === 'write' ? 'active' : ''}`} onClick={() => setActiveTab('write')}>✍️ 글 작성</button>
+          <button className={`tab ${activeTab === 'history' ? 'active' : ''}`} onClick={() => setActiveTab('history')}>📚 히스토리 ({history.length})</button>
+        </div>
         {activeTab === 'write' && (
-          <div style={s.writeGrid} className="animate-fade">
-            {/* Left */}
-            <div style={s.card}>
-              <div style={s.cardHeader}>
-                <span style={{ fontSize: 20 }}>✏️</span>
-                <h2 style={s.cardTitle}>글 설정</h2>
-              </div>
-
-              {/* Keyword */}
-              <div style={s.field}>
-                <label style={s.label}>메인 키워드 <span style={{ color: '#ff6b6b' }}>*</span></label>
-                <input
-                  type="text" value={keyword}
-                  onChange={e => setKeyword(e.target.value)}
-                  placeholder="예: 병원대출 저금리"
-                  style={s.input}
-                  onKeyDown={e => e.key === 'Enter' && handleGenerate()}
-                />
-              </div>
-
-              {/* Title */}
-              <div style={s.field}>
-                <label style={s.label}>제목 <span style={{ color: '#666', fontWeight: 400 }}>(비워두면 AI가 추천)</span></label>
-                <input
-                  type="text" value={title}
-                  onChange={e => setTitle(e.target.value)}
-                  placeholder="직접 입력하거나 비워두세요"
-                  style={s.input}
-                />
-              </div>
-
-              {/* Category */}
-              <div style={s.field}>
-                <label style={s.label}>카테고리</label>
-                <div style={s.chipGroup}>
-                  {CATEGORIES.map(cat => (
-                    <button
-                      key={cat}
-                      onClick={() => setCategory(cat)}
-                      style={{ ...s.chip, ...(category === cat ? s.chipActive : {}) }}
-                    >{cat}</button>
-                  ))}
-                </div>
-                {category === '직접입력' && (
-                  <input
-                    type="text" value={customCategory}
-                    onChange={e => setCustomCategory(e.target.value)}
-                    placeholder="카테고리를 입력하세요"
-                    style={{ ...s.input, marginTop: 8 }}
-                  />
-                )}
-              </div>
-
-              {/* Length */}
-              <div style={s.field}>
-                <label style={s.label}>글 분량</label>
-                <div style={s.chipGroup}>
-                  {LENGTHS.map(opt => (
-                    <button
-                      key={opt.id}
-                      onClick={() => setLength(opt.id)}
-                      style={{ ...s.chip, ...(length === opt.id ? s.chipActive : {}) }}
-                    >{opt.label}</button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Style */}
-              <div style={s.field}>
-                <label style={s.label}>글 스타일</label>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                  {STYLES.map(st => (
-                    <button
-                      key={st.id}
-                      onClick={() => setStyle(st.id)}
-                      style={{ ...s.styleBtn, ...(style === st.id ? s.styleBtnActive : {}) }}
-                    >
-                      <strong style={{ display: 'block', fontSize: 13, marginBottom: 2 }}>{st.label}</strong>
-                      <span style={{ fontSize: 11, color: '#888' }}>{st.desc}</span>
-                    </button>
-                  ))}
-                </div>
-                {style === 'custom' && (
-                  <textarea
-                    value={customTone}
-                    onChange={e => setCustomTone(e.target.value)}
-                    placeholder="원하는 톤/스타일을 설명해주세요"
-                    style={{ ...s.textarea, marginTop: 8 }}
-                  />
-                )}
-              </div>
-
-              {/* Checkboxes */}
-              <div style={s.field}>
-                <label style={s.label}>포함 항목</label>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                  {[
-                    { val: includeCase, set: setIncludeCase, label: '가상 사례/시나리오' },
-                    { val: includeCTA, set: setIncludeCTA, label: 'CTA (연락처/카카오톡)' },
-                    { val: includeStats, set: setIncludeStats, label: '데이터/통계 인용' },
-                  ].map((opt, i) => (
-                    <label key={i} style={s.checkLabel}>
-                      <input type="checkbox" checked={opt.val} onChange={e => opt.set(e.target.checked)} style={{ accentColor: '#00d4aa', width: 16, height: 16 }} />
-                      {opt.label}
-                    </label>
-                  ))}
-                </div>
-              </div>
-
-              {error && <div style={s.errorBox}>{error}</div>}
-
-              <button onClick={handleGenerate} disabled={generating} style={{ ...s.genBtn, ...(generating ? s.genBtnDisabled : {}) }}>
-                {generating ? (
-                  <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
-                    <span style={s.spinnerSm}></span> AI가 글을 쓰고 있습니다...
-                  </span>
-                ) : '🚀 블로그 글 생성하기'}
-              </button>
-            </div>
-
-            {/* Right - Preview */}
-            <div style={s.card}>
-              <div style={s.cardHeader}>
-                <span style={{ fontSize: 20 }}>👁️</span>
-                <h2 style={s.cardTitle}>설정 미리보기</h2>
-              </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 0, marginBottom: 20 }}>
-                {[
-                  ['키워드', keyword || '미입력'],
-                  ['제목', title || 'AI 자동 생성'],
-                  ['카테고리', category === '직접입력' ? (customCategory || '미입력') : category],
-                  ['스타일', STYLES.find(st => st.id === style)?.label],
-                  ['분량', LENGTHS.find(l => l.id === length)?.label],
-                  ['포함', getIncludes()],
-                ].map(([label, value], i) => (
-                  <div key={i} style={s.previewRow}>
-                    <span style={s.previewLabel}>{label}</span>
-                    <span style={s.previewValue}>{value}</span>
-                  </div>
+          <>
+            <div className="card">
+              <div className="card-title">브랜드 톤 선택</div>
+              <div className="style-grid">
+                {STYLES.map(s => (
+                  <button key={s.id} className={`style-btn ${style === s.id ? 'active' : ''}`} onClick={() => setStyle(s.id)}>
+                    <span className="name">{s.label}{s.id === 'jpintech' && <span className="jpintech-tag">NEW</span>}</span>
+                    <span className="desc">{s.desc}</span>
+                  </button>
                 ))}
               </div>
-
-              <div style={s.tipBox}>
-                <strong style={{ color: '#00d4aa', display: 'block', marginBottom: 6 }}>💡 TIP</strong>
-                키워드는 구체적일수록 좋습니다.<br />
-                예: &quot;병원대출&quot; → &quot;정형외과 개원 병원대출 저금리&quot;<br /><br />
-                긴 글(25,000자+)은 생성에 1~2분 걸릴 수 있습니다.
-              </div>
-
-              <div style={{ ...s.tipBox, background: '#1a1a2e', marginTop: 12 }}>
-                <strong style={{ color: '#ffd700', display: 'block', marginBottom: 6 }}>⚡ API 비용 안내</strong>
-                Claude Sonnet 기준<br />
-                5,000자 글 ≈ 약 50~100원<br />
-                25,000자 글 ≈ 약 200~400원<br />
-                35,000자 글 ≈ 약 300~500원<br /><br />
-                autowork 월 구독 대비 <strong>90% 이상 절약</strong>
-              </div>
+              {style === 'custom' && (
+                <textarea className="form-input" style={{ marginTop: 10, height: 80, resize: 'vertical' }} placeholder="예: 친근하고 편안한 말투..." value={customTone} onChange={e => setCustomTone(e.target.value)} />
+              )}
             </div>
-          </div>
-        )}
-
-        {/* ===== RESULT TAB ===== */}
-        {activeTab === 'result' && (
-          <div className="animate-fade" style={{ minHeight: 400 }}>
-            {generating && (
-              <div style={s.centerBox}>
-                <div style={s.spinner}></div>
-                <p style={{ fontSize: 16, fontWeight: 600, marginTop: 16 }}>AI가 블로그 글을 작성하고 있습니다</p>
-                <p style={{ fontSize: 13, color: '#888', marginTop: 4 }}>분량에 따라 30초~2분 정도 소요됩니다</p>
+            <div className="card">
+              <div className="card-title">카테고리</div>
+              <div className="cat-grid">
+                {CATEGORIES.map(c => (
+                  <button key={c} className={`cat-btn ${category === c ? 'active' : ''}`} onClick={() => setCategory(c)}>{c}</button>
+                ))}
               </div>
-            )}
-
-            {!generating && !result && (
-              <div style={s.centerBox}>
-                <div style={{ fontSize: 48, marginBottom: 16 }}>📝</div>
-                <p style={{ fontSize: 16, fontWeight: 600, color: '#ccc' }}>아직 생성된 글이 없습니다</p>
-                <p style={{ fontSize: 13, color: '#888', marginTop: 4 }}>&quot;글쓰기&quot; 탭에서 설정 후 생성해주세요</p>
-              </div>
-            )}
-
-            {!generating && result && (
-              <>
-                <div style={s.toolbar}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                    <span style={s.charBadge}>{result.length.toLocaleString()}자</span>
-                    {usage && (
-                      <span style={{ fontSize: 11, color: '#666' }}>
-                        입력 {usage.input_tokens?.toLocaleString()} + 출력 {usage.output_tokens?.toLocaleString()} 토큰
-                      </span>
-                    )}
+              {category === '직접입력' && (
+                <input className="form-input" style={{ marginTop: 10 }} placeholder="카테고리 직접 입력..." value={customCategory} onChange={e => setCustomCategory(e.target.value)} />
+              )}
+              {category === '카드매출담보대출' && (
+                <div style={{ marginTop: 14 }}>
+                  <div className="form-label" style={{ marginBottom: 8 }}>🎯 타겟 선택 (카드매출담보대출 전용)</div>
+                  <div className="target-grid">
+                    {CARD_TARGETS.map(t => (
+                      <button key={t.id} className={`target-btn ${cardTarget === t.id ? 'active' : ''}`} onClick={() => setCardTarget(t.id)}>
+                        <span className="name">{t.label}</span>
+                        <span className="desc">{t.desc}</span>
+                      </button>
+                    ))}
                   </div>
-                  <div style={{ display: 'flex', gap: 8 }}>
-                    <button onClick={handleCopy} style={s.toolBtn}>
-                      {copied ? '✅ 복사됨!' : '📋 복사'}
-                    </button>
-                    <button onClick={handleDownload} style={s.toolBtn}>💾 다운로드</button>
-                  </div>
-                </div>
-                <div style={s.resultContent}>
-                  <pre style={s.resultText}>{result}</pre>
-                </div>
-              </>
-            )}
-          </div>
-        )}
-
-        {/* ===== HISTORY TAB ===== */}
-        {activeTab === 'history' && (
-          <div className="animate-fade">
-            <div style={s.card}>
-              <div style={s.cardHeader}>
-                <span style={{ fontSize: 20 }}>📚</span>
-                <h2 style={s.cardTitle}>생성 히스토리</h2>
-                <span style={{ fontSize: 12, color: '#666', marginLeft: 'auto' }}>최근 20개</span>
-              </div>
-
-              {history.length === 0 ? (
-                <div style={{ textAlign: 'center', padding: '40px 0', color: '#666' }}>
-                  <p style={{ fontSize: 14 }}>아직 생성된 글이 없습니다</p>
-                </div>
-              ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                  {history.map(entry => (
-                    <div
-                      key={entry.id}
-                      onClick={() => loadFromHistory(entry)}
-                      style={s.historyItem}
-                    >
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-                        <strong style={{ fontSize: 14, color: '#fff' }}>{entry.keyword}</strong>
-                        <span style={{ fontSize: 11, color: '#666' }}>{entry.date}</span>
-                      </div>
-                      <p style={{ fontSize: 12, color: '#888', lineHeight: 1.5 }}>{entry.preview}</p>
-                      <span style={{ ...s.charBadge, fontSize: 10, padding: '2px 8px', marginTop: 6, display: 'inline-block' }}>
-                        {entry.charCount.toLocaleString()}자
-                      </span>
-                    </div>
-                  ))}
+                  {cardTarget === 'smallbiz' && <div className="target-notice">음식점·카페·미용실 등 업종 사례로 작성 — 병원 내용 제외</div>}
+                  {cardTarget === 'hospital' && <div className="target-notice">의원·치과·한의원 원장 타겟 — 건강보험 환급 매출 포함</div>}
+                  {cardTarget === 'both' && <div className="target-notice">소상공인 + 병원 섹션 분리하여 통합 작성</div>}
                 </div>
               )}
             </div>
+            <div className="card">
+              <div className="card-title">키워드 & 제목</div>
+              <div className="form-row">
+                <label className="form-label">메인 키워드 *</label>
+                <input className="form-input" placeholder="예: 카드매출담보대출, 소상공인 운영자금..." value={keyword} onChange={e => setKeyword(e.target.value)} />
+              </div>
+              <div className="form-row" style={{ marginBottom: 0 }}>
+                <label className="form-label">제목 (선택 — 비워두면 AI가 추천)</label>
+                <input className="form-input" placeholder="직접 제목 지정 시 입력..." value={title} onChange={e => setTitle(e.target.value)} />
+              </div>
+            </div>
+            <div className="card">
+              <div className="card-title">글 분량</div>
+              <div className="len-grid">
+                {LENGTHS.map(l => (
+                  <button key={l.id} className={`len-btn ${length === l.id ? 'active' : ''}`} onClick={() => setLength(l.id)}>{l.label}</button>
+                ))}
+              </div>
+            </div>
+            <div className="card">
+              <div className="card-title">포함 요소</div>
+              <div className="checks" style={{ marginBottom: 14 }}>
+                <label className="check-label"><input type="checkbox" checked={includeCase} onChange={e => setIncludeCase(e.target.checked)} />업종별 사례</label>
+                <label className="check-label"><input type="checkbox" checked={includeStats} onChange={e => setIncludeStats(e.target.checked)} />수치/통계</label>
+                <label className="check-label"><input type="checkbox" checked={includeCTA} onChange={e => setIncludeCTA(e.target.checked)} />CTA 상담 안내</label>
+              </div>
+              {includeCTA && (
+                <div className="cta-row">
+                  <div>
+                    <label className="form-label">전화번호</label>
+                    <input className="form-input" value={ctaPhone} onChange={e => setCtaPhone(e.target.value)} placeholder="010-0000-0000" />
+                  </div>
+                  <div>
+                    <label className="form-label">카카오톡 아이디 (선택)</label>
+                    <input className="form-input" value={ctaKakao} onChange={e => setCtaKakao(e.target.value)} placeholder="kakao_id" />
+                  </div>
+                </div>
+              )}
+            </div>
+            <button className={`gen-btn ${generating ? 'loading' : ''}`} onClick={handleGenerate} disabled={generating}>
+              {generating ? <><span className="spinner" />생성 중...</> : '🚀 블로그 글 생성하기'}
+            </button>
+            {error && <div className="error" style={{ marginTop: 16 }}>⚠️ {error}</div>}
+            {result && (
+              <div className="card" style={{ marginTop: 16 }}>
+                <div className="stat-row">
+                  <div className="stat">📝 {result.length.toLocaleString()}자</div>
+                  {usage && <div className="stat">🔤 입력 {usage.input_tokens?.toLocaleString()} / 출력 {usage.output_tokens?.toLocaleString()} 토큰</div>}
+                </div>
+                <div className="result-actions">
+                  <button className={`action-btn ${copied ? 'green' : ''}`} onClick={handleCopy}>{copied ? '✅ 복사됨!' : '📋 전체 복사'}</button>
+                  <button className="action-btn" onClick={handleDownload}>💾 TXT 다운로드</button>
+                  <button className="action-btn" onClick={() => setResult('')}>🗑️ 초기화</button>
+                </div>
+                <div className="result-area">{result}</div>
+              </div>
+            )}
+          </>
+        )}
+        {activeTab === 'history' && (
+          <div className="card">
+            <div className="card-title">생성 히스토리</div>
+            {history.length === 0 && <p style={{ color: '#999', fontSize: 13 }}>아직 생성된 글이 없습니다.</p>}
+            {history.map(item => (
+              <div key={item.id} className="history-item" onClick={() => { setResult(item.fullText); setActiveTab('write'); }}>
+                <div className="history-kw">{item.keyword}</div>
+                <div className="history-meta">{item.category} · {item.style} · {item.charCount?.toLocaleString()}자 · {item.date}</div>
+                <div className="history-preview">{item.preview}</div>
+              </div>
+            ))}
+            {history.length > 0 && (
+              <button className="action-btn" style={{ marginTop: 8 }} onClick={() => { setHistory([]); localStorage.removeItem('blog_history_v2'); }}>
+                🗑️ 히스토리 전체 삭제
+              </button>
+            )}
           </div>
         )}
-
       </div>
-    </div>
+    </>
   );
 }
-
-// ===== STYLES =====
-const s = {
-  header: {
-    background: 'linear-gradient(135deg, #0d0d1a, #1a1a2e)',
-    borderBottom: '1px solid #1e1e3a',
-    padding: '16px 24px 0',
-    position: 'sticky', top: 0, zIndex: 100,
-  },
-  headerInner: { maxWidth: 1100, margin: '0 auto' },
-  logoRow: { display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14 },
-  logoIcon: {
-    width: 36, height: 36, background: '#1a1a2e', borderRadius: 8,
-    display: 'flex', alignItems: 'center', justifyContent: 'center',
-    border: '1px solid #00d4aa',
-  },
-  logoText: { fontSize: 18, fontWeight: 800, color: '#fff', margin: 0, letterSpacing: '-0.5px' },
-  logoSub: { fontSize: 11, color: '#00d4aa', margin: 0, fontWeight: 500, marginTop: 2 },
-  tabs: { display: 'flex', gap: 0 },
-  tab: {
-    padding: '10px 22px', background: 'none', border: 'none',
-    borderBottom: '2px solid transparent',
-    color: '#666', fontSize: 14, fontWeight: 500,
-    cursor: 'pointer', fontFamily: "'Noto Sans KR', sans-serif",
-    transition: 'all 0.2s',
-  },
-  tabActive: { color: '#00d4aa', borderBottomColor: '#00d4aa', fontWeight: 700 },
-  body: { maxWidth: 1100, margin: '0 auto', padding: '24px 24px 80px' },
-  writeGrid: { display: 'grid', gridTemplateColumns: '1fr 340px', gap: 20 },
-  card: {
-    background: '#111128', borderRadius: 14,
-    border: '1px solid #1e1e3a', padding: 24,
-  },
-  cardHeader: {
-    display: 'flex', alignItems: 'center', gap: 10,
-    marginBottom: 20, paddingBottom: 14, borderBottom: '1px solid #1e1e3a',
-  },
-  cardTitle: { fontSize: 16, fontWeight: 700, color: '#fff', margin: 0 },
-  field: { marginBottom: 20 },
-  label: { display: 'block', fontSize: 13, fontWeight: 600, color: '#ccc', marginBottom: 8 },
-  input: {
-    width: '100%', padding: '12px 14px', background: '#0a0a16',
-    border: '1px solid #2a2a4a', borderRadius: 10,
-    color: '#fff', fontSize: 14, fontFamily: "'Noto Sans KR', sans-serif",
-    outline: 'none', transition: 'all 0.2s',
-  },
-  textarea: {
-    width: '100%', padding: '12px 14px', background: '#0a0a16',
-    border: '1px solid #2a2a4a', borderRadius: 10,
-    color: '#fff', fontSize: 14, fontFamily: "'Noto Sans KR', sans-serif",
-    resize: 'vertical', minHeight: 60, outline: 'none',
-  },
-  chipGroup: { display: 'flex', flexWrap: 'wrap', gap: 8 },
-  chip: {
-    padding: '7px 14px', background: '#0a0a16', border: '1px solid #2a2a4a',
-    borderRadius: 20, color: '#888', fontSize: 12, fontWeight: 500,
-    cursor: 'pointer', fontFamily: "'Noto Sans KR', sans-serif", transition: 'all 0.2s',
-  },
-  chipActive: { background: 'rgba(0,212,170,0.1)', borderColor: '#00d4aa', color: '#00d4aa' },
-  styleBtn: {
-    padding: '12px 16px', background: '#0a0a16', border: '1px solid #2a2a4a',
-    borderRadius: 10, color: '#aaa', cursor: 'pointer', textAlign: 'left',
-    fontFamily: "'Noto Sans KR', sans-serif", transition: 'all 0.2s', width: '100%',
-  },
-  styleBtnActive: { background: 'rgba(0,212,170,0.06)', borderColor: '#00d4aa', color: '#fff' },
-  checkLabel: {
-    display: 'flex', alignItems: 'center', gap: 8,
-    fontSize: 13, color: '#ccc', cursor: 'pointer',
-  },
-  errorBox: {
-    padding: '10px 14px', background: 'rgba(255,107,107,0.08)',
-    border: '1px solid rgba(255,107,107,0.25)', borderRadius: 8,
-    color: '#ff6b6b', fontSize: 13, marginBottom: 16,
-  },
-  genBtn: {
-    width: '100%', padding: 16, border: 'none', borderRadius: 12,
-    fontSize: 16, fontWeight: 700, cursor: 'pointer',
-    fontFamily: "'Noto Sans KR', sans-serif", transition: 'all 0.2s',
-    background: 'linear-gradient(135deg, #00d4aa, #00b894)', color: '#000',
-    marginTop: 8,
-  },
-  genBtnDisabled: { background: '#333', color: '#666', cursor: 'not-allowed' },
-  spinnerSm: {
-    display: 'inline-block', width: 18, height: 18,
-    border: '2px solid rgba(0,0,0,0.15)', borderTopColor: '#555',
-    borderRadius: '50%', animation: 'spin 0.8s linear infinite',
-  },
-  previewRow: {
-    display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-    padding: '10px 0', borderBottom: '1px solid #1a1a30',
-  },
-  previewLabel: { fontSize: 12, color: '#888', fontWeight: 500 },
-  previewValue: {
-    fontSize: 13, color: '#fff', fontWeight: 600, textAlign: 'right',
-    maxWidth: '60%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-  },
-  tipBox: {
-    padding: '14px 16px', background: '#0a0a16', borderRadius: 10,
-    border: '1px solid #1a1a30', fontSize: 13, color: '#bbb', lineHeight: 1.7,
-  },
-  centerBox: {
-    display: 'flex', flexDirection: 'column', alignItems: 'center',
-    justifyContent: 'center', minHeight: 400, textAlign: 'center',
-  },
-  spinner: {
-    display: 'inline-block', width: 40, height: 40,
-    border: '3px solid #1e1e3a', borderTopColor: '#00d4aa',
-    borderRadius: '50%', animation: 'spin 0.8s linear infinite',
-  },
-  toolbar: {
-    display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-    padding: '12px 16px', background: '#111128',
-    borderRadius: '14px 14px 0 0', border: '1px solid #1e1e3a', borderBottom: 'none',
-  },
-  charBadge: {
-    padding: '4px 12px', background: 'rgba(0,212,170,0.1)',
-    borderRadius: 20, color: '#00d4aa', fontSize: 12, fontWeight: 700,
-  },
-  toolBtn: {
-    padding: '8px 16px', background: '#1a1a30', border: '1px solid #2a2a4a',
-    borderRadius: 8, color: '#ccc', fontSize: 12, fontWeight: 600,
-    cursor: 'pointer', fontFamily: "'Noto Sans KR', sans-serif", transition: 'all 0.2s',
-  },
-  resultContent: {
-    background: '#111128', border: '1px solid #1e1e3a', borderTop: 'none',
-    borderRadius: '0 0 14px 14px', padding: 24,
-    maxHeight: '70vh', overflow: 'auto',
-  },
-  resultText: {
-    whiteSpace: 'pre-wrap', wordBreak: 'break-word',
-    fontFamily: "'Noto Sans KR', sans-serif",
-    fontSize: 14, lineHeight: 1.9, color: '#e0e0e0', margin: 0,
-  },
-  historyItem: {
-    padding: '16px', background: '#0a0a16', borderRadius: 10,
-    border: '1px solid #1e1e3a', cursor: 'pointer', transition: 'all 0.2s',
-  },
-};
