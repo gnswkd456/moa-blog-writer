@@ -1,4 +1,4 @@
-# MOA Blog Writer - AI 네이버 블로그 자동 생성기
+# MOA Blog Writer - AI 네이버 블로그 자동 생성기 
 
 Claude AI를 활용한 네이버 블로그 SEO 최적화 글 자동 생성 웹앱입니다.
 
